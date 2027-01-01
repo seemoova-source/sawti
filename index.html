@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>صوتي — اكتب بصوتك</title>
+<meta name="description" content="تحويل الكلام العربي إلى نص مكتوب داخل جهازك، بدون إنترنت.">
+<meta name="author" content="حمدي خالد">
+<meta name="theme-color" content="#07070a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0b0f'/%3E%3Ccircle cx='32' cy='26' r='9' fill='none' stroke='%23d8b271' stroke-width='3'/%3E%3Cpath d='M20 27c0 7 5 12 12 12s12-5 12-12' fill='none' stroke='%23d8b271' stroke-width='3'/%3E%3Cpath d='M32 39v9' stroke='%23d8b271' stroke-width='3'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:'Cairo';src:url('fonts/cairo-arabic.woff2') format('woff2');font-weight:200 900;font-display:swap}
+:root{
+  --bg:#07070a;--panel:#101014;--gold:#d8b271;--gold2:#f2dcaa;--line:rgba(216,178,113,.20);
+  --text:#f4efe6;--muted:#a49c90;--faint:#6f685e;--rec:#e2695a;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1100px 520px at 50% -180px, rgba(216,178,113,.15), transparent 70%),
+    radial-gradient(700px 380px at 100% 0%, rgba(130,96,44,.10), transparent 70%),
+    var(--bg);
+  color:var(--text);min-height:100vh;
+  font-family:'Cairo',system-ui,'Segoe UI',Tahoma,Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
+}
+.wrap{max-width:920px;margin:0 auto;padding:34px 16px 56px}
+header{text-align:center;margin-bottom:24px}
+.brand{font-size:46px;font-weight:900;line-height:1.1;
+  background:linear-gradient(180deg,#f8e9c6,#d8b271 62%,#a97f36);
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{color:var(--muted);font-size:15px;margin-top:8px}
+.rule{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:16px}
+.rule i{display:block;height:1px;width:88px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
+.rule b{display:block;width:7px;height:7px;transform:rotate(45deg);background:var(--gold);opacity:.8}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.012));
+  border:1px solid var(--line);border-radius:24px;padding:24px;
+  box-shadow:0 30px 80px -46px #000, inset 0 1px 0 rgba(255,255,255,.045)}
+.top{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.rec{width:104px;height:104px;flex:0 0 auto;border-radius:50%;border:2px solid var(--gold);
+  background:radial-gradient(circle at 50% 28%,#23232b,#0b0b0f 72%);color:var(--gold2);
+  display:grid;place-items:center;cursor:pointer;padding:0;
+  box-shadow:0 0 0 1px rgba(216,178,113,.16), 0 14px 34px -16px rgba(216,178,113,.55);
+  transition:transform .15s ease, box-shadow .25s ease, border-color .25s ease}
+.rec:hover:not(:disabled){transform:translateY(-2px)}
+.rec:active:not(:disabled){transform:translateY(0) scale(.98)}
+.rec:disabled{opacity:.4;cursor:default}
+.rec svg{width:40px;height:40px;display:block}
+.rec .stop{display:none;width:32px;height:32px;border-radius:7px;background:currentColor}
+.rec.on{border-color:var(--rec);color:#ffd9d2;animation:pulse 1.9s infinite}
+.rec.on svg{display:none}
+.rec.on .stop{display:block}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(226,105,90,.45),0 14px 34px -16px rgba(226,105,90,.5)}
+  70%{box-shadow:0 0 0 22px rgba(226,105,90,0),0 14px 34px -16px rgba(226,105,90,.2)}
+  100%{box-shadow:0 0 0 0 rgba(226,105,90,0),0 14px 34px -16px rgba(226,105,90,.2)}}
+.meta{flex:1 1 180px;min-width:160px}
+#timer{font-size:30px;font-weight:700;letter-spacing:1px;font-variant-numeric:tabular-nums;color:var(--gold2);line-height:1.2}
+#state{color:var(--muted);font-size:14px;margin-top:4px;min-height:22px}
+.pick{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.pick select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:11px;
+  padding:9px 12px;font:inherit;font-size:14px;outline:none;min-width:150px}
+.pick select:focus{border-color:var(--gold)}
+.bar{margin:18px 0 0;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
+.bar .track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
+.bar .fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#a97f36,#f2dcaa);transition:width .2s ease}
+.out{margin-top:18px;background:rgba(0,0,0,.36);border:1px solid rgba(255,255,255,.07);border-radius:18px;
+  padding:20px 22px;min-height:250px;max-height:52vh;overflow-y:auto;
+  font-size:19px;line-height:2;white-space:pre-wrap;overflow-wrap:break-word;outline:none;
+  unicode-bidi:plaintext}
+.out .live{color:var(--gold2)}
+.out .tail{color:var(--muted)}
+.out .empty{color:var(--faint);font-size:16px}
+.out[contenteditable="true"]{border-color:var(--gold);box-shadow:0 0 0 3px rgba(216,178,113,.12)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.btn{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:12px;
+  padding:10px 16px;font:inherit;font-size:14px;cursor:pointer;transition:.18s;line-height:1.4}
+.btn:hover:not(:disabled){border-color:var(--gold);color:var(--gold2);background:rgba(216,178,113,.07)}
+.btn:disabled{opacity:.4;cursor:default}
+.btn.file{display:inline-block}
+.btn.file input{display:none}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);
+  border:1px solid rgba(255,255,255,.08);border-radius:99px;padding:5px 12px}
+.badge i{width:7px;height:7px;border-radius:50%;background:var(--faint);display:block}
+.badge.ok i{background:#7fd6a6;box-shadow:0 0 8px rgba(127,214,166,.7)}
+.notes{margin-top:22px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.note{border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:14px 16px;background:rgba(255,255,255,.018);font-size:13.5px;color:var(--muted);line-height:1.8}
+.note b{color:var(--gold2);font-weight:700;display:block;margin-bottom:3px;font-size:13.5px}
+footer{text-align:center;color:var(--faint);font-size:13px;margin-top:30px;line-height:2}
+footer a{color:var(--gold);text-decoration:none}
+.toast{position:fixed;inset-inline:0;bottom:26px;display:flex;justify-content:center;pointer-events:none;opacity:0;transition:opacity .25s}
+.toast.show{opacity:1}
+.toast span{background:#15151b;border:1px solid var(--line);color:var(--gold2);padding:9px 18px;border-radius:99px;font-size:14px;box-shadow:0 16px 40px -18px #000}
+@media (max-width:560px){
+  .brand{font-size:38px}.wrap{padding:24px 12px 40px}.card{padding:18px;border-radius:20px}
+  .top{gap:14px}.rec{width:88px;height:88px}.rec svg{width:34px;height:34px}
+  #timer{font-size:26px}.out{font-size:18px;padding:16px;min-height:210px}
+  .pick{width:100%;justify-content:space-between}.pick select{flex:1}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">صوتي</div>
+    <div class="tag">اكتب بصوتك — داخل جهازك، وبدون إنترنت</div>
+    <div class="rule"><i></i><b></b><i></i></div>
+  </header>
+
+  <main class="card">
+    <div class="top">
+      <button id="mic" class="rec" disabled aria-label="ابدأ التسجيل">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <rect x="9" y="2.5" width="6" height="11" rx="3"/>
+          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/>
+          <path d="M12 18v3.5"/>
+        </svg>
+        <span class="stop"></span>
+      </button>
+      <div class="meta">
+        <div id="timer">00:00</div>
+        <div id="state">جارٍ تجهيز المحرك…</div>
+      </div>
+      <div class="pick">
+        <label for="lang">اللهجة</label>
+        <select id="lang" disabled>
+          <option value="ar-EG" selected>مصري</option>
+          <option value="ar">عربية فصحى</option>
+          <option value="ar-Gulf">خليجي</option>
+          <option value="ar-Levantine">شامي</option>
+          <option value="ar-IQ">عراقي</option>
+          <option value="ar-MA">مغربي</option>
+          <option value="ar-DZ">جزائري</option>
+          <option value="ar-TN">تونسي</option>
+          <option value="ar-LY">ليبي</option>
+          <option value="ar-SD">سوداني</option>
+          <option value="ar-YE">يمني</option>
+          <option value="ar-MR">موريتاني</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="bar" id="bar" hidden>
+      <span id="barTxt"></span>
+      <div class="track"><div class="fill" id="fill"></div></div>
+    </div>
+
+    <div id="out" class="out" lang="ar"><span class="empty">هنا يظهر النص… اضغط زر التسجيل واتكلم.</span></div>
+
+    <div class="tools">
+      <button id="copy" class="btn" disabled>نسخ النص</button>
+      <button id="save" class="btn" disabled>حفظ ملف نصي</button>
+      <button id="edit" class="btn" disabled>تعديل النص</button>
+      <button id="clear" class="btn" disabled>مسح</button>
+      <label class="btn file" id="filebtn" aria-disabled="true">ملف صوتي أو فيديو<input type="file" id="file" accept="audio/*,video/*" disabled></label>
+      <span class="badge" id="badge"><i></i><span id="badgeTxt">بيتحمّل أول مرة</span></span>
+    </div>
+  </main>
+
+  <section class="notes">
+    <div class="note"><b>يعمل بدون إنترنت</b>الملف بيتحمّل مرة واحدة (٣١ ميجا) ويفضل محفوظ في المتصفح. بعدها البرنامج بيفتح ويشتغل والنت فاصل.</div>
+    <div class="note"><b>صوتك عندك</b>كل التحويل بيتم داخل جهازك. مفيش سيرفر بيسمع، ومفيش حساب ولا تسجيل دخول.</div>
+    <div class="note"><b>لسه محتاج نت أول مرة</b>أول تشغيل لازم تحميل الملف. لو النت قطع أثناء التحميل، اضغط تاني وبيبدأ من جديد.</div>
+  </section>
+
+  <footer>
+    <div>إعداد: حمدي خالد</div>
+    <div id="ver">الإصدار ١٫٠</div>
+  </footer>
+</div>
+<div class="toast" id="toast"><span></span></div>
+
+<script id="threads-src" type="text/plain">
+// Each engine has its own memory and helpers: live recognition and language ID can run concurrently.
+let MEM, H = 0, ctl, runTask;
+const mem = () => new Uint8Array(MEM.buffer);
+function str(p) { if (!p) return null; const m = mem(); let e = p; while (m[e]) e++; return new TextDecoder().decode(m.slice(p, e)); }
+const SPIN = 2000;  // checks before sleeping (the next step usually comes within microseconds)
+function parallel_for(n, task, ctx) {
+  ctl[1] = n; ctl[4] = task; ctl[5] = ctx; Atomics.store(ctl, 2, 0); Atomics.store(ctl, 3, 0);
+  Atomics.add(ctl, 0, 1); Atomics.notify(ctl, 0);
+  for (;;) { const i = Atomics.add(ctl, 2, 1); if (i >= n) break; runTask(task, ctx, i); }
+  // every helper reports once per step (all of them started before the first): ctx is not used after this returns
+  for (let k = 0, done; (done = Atomics.load(ctl, 3)) < H; k++) if (k > SPIN) Atomics.wait(ctl, 3, done, 1);
+}
+async function instantiate(m, name) {
+  const now = () => performance.now() / 1000;
+  if (m.mt && m.threads > 1 && self.crossOriginIsolated && typeof SharedArrayBuffer === "function") {
+    const helpers = [];
+    let src, timeout;
+    try {
+      MEM = new WebAssembly.Memory({ initial: 1024, maximum: 16384, shared: true });
+      ctl = new Int32Array(new SharedArrayBuffer(64));  // step, n, next task, helpers done, task, ctx
+      const mod = new WebAssembly.Module(m.mt);
+      const ex = new WebAssembly.Instance(mod, { env: { memory: MEM, now, parallel_for } }).exports;
+      runTask = ex[name + "_web_task"];
+      if (!runTask) throw new Error("not a threaded build");
+      const STACK = 1 << 20, alloc = ex[name + "_alloc"];
+      src = URL.createObjectURL(new Blob([m.helper], { type: "text/javascript" }));
+      await new Promise((resolve, reject) => {
+        let up = 0;
+        timeout = setTimeout(() => reject(new Error("helper startup timed out")), 10000);
+        for (let k = 1; k < m.threads; k++) {
+          const w = new Worker(src);
+          helpers.push(w);
+          w.onerror = w.onmessageerror = e => { e.preventDefault(); reject(e); };
+          w.onmessage = () => { if (++up === m.threads - 1) resolve(); };
+          w.postMessage({ mod, name, memory: MEM, ctl, top: alloc(STACK) + STACK, tls: alloc(ex.__tls_size.value), spin: SPIN });
+        }
+      });
+      H = helpers.length;
+      for (const w of helpers) w.onerror = w.onmessageerror = w.onmessage = null;
+      return ex;
+    } catch (err) {
+      helpers.forEach(w => w.terminate());
+      runTask = null;
+      console.warn(name + ": using one thread", err);
+    } finally {
+      clearTimeout(timeout);
+      if (src) URL.revokeObjectURL(src);
+    }
+  }
+  const ex = new WebAssembly.Instance(new WebAssembly.Module(m.wasm), { env: { now } }).exports;
+  MEM = ex.memory;
+  return ex;
+}
+</script>
+
+<script id="worker-src" type="text/plain">
+// Recognition worker: tinyasr (WebAssembly), one Models per downloaded model, one Session per recording. All the
+// session logic (streaming pass, re-decodes, Silero VAD, end of turn) is in the library; this only moves bytes and JSON.
+let x = null;
+const models = {};  // file -> tinyasr_models pointer
+const BEAM = 1;  // beam width of the full-context pass (0: the library's default, 4; 1: greedy): greedy, beam 4 is ~20% slower in wasm
+let S = 0, M = 0;
+function put(b) { const p = x.tinyasr_alloc(b.length); mem().set(b, p); return [p, b.length]; }
+function cstr(s) { return put(new TextEncoder().encode(s + "\0")); }
+function free([p, n]) { x.tinyasr_dealloc(p, n); }
+function withPcm(a, f) {
+  const p = x.tinyasr_alloc(a.length * 4);
+  new Float32Array(MEM.buffer, p, a.length).set(a);
+  try { return f(p); } finally { x.tinyasr_dealloc(p, a.length * 4); }
+}
+let vad = null, para = null;
+
+function load(file, buf) {
+  if (models[file]) return;
+  const a = put(new Uint8Array(buf)), v = put(vad), err = x.tinyasr_alloc(256);
+  const m = x.tinyasr_load(a[0], a[1], v[0], v[1], err, 256);
+  free(a); free(v);
+  const e = str(err); x.tinyasr_dealloc(err, 256);
+  if (!m) throw new Error(e || "could not load " + file);
+  if (para) {
+    const pb = put(para), pe = x.tinyasr_alloc(256);
+    x.tinyasr_set_para(m, pb[0], pb[1], pe, 256);
+    free(pb); x.tinyasr_dealloc(pe, 256);
+  }
+  if (H) x.tinyasr_set_parallel_for(m, x.tinyasr_web_parallel_for(), 0, H + 1);
+  models[file] = m;
+}
+// A session / file takes exactly one language (tinylid picks it, below); without one, or with several, the library
+// returns NULL and says why
+function create(make, lang) {
+  const l = cstr(lang || ""), err = x.tinyasr_alloc(512);
+  mem()[err] = 0;
+  const p = make(l[0], err, 512), e = str(err);
+  free(l); x.tinyasr_dealloc(err, 512);
+  if (!p) throw new Error(e || "could not start recognition");
+  return p;
+}
+const newSession = lang => create((l, err, n) => x.tinyasr_session_new(M, l, x.tinyasr_clock(), BEAM, 0, err, n), lang);
+function stop() {
+  if (!S) return;
+  postMessage({ type: "events", ev: JSON.parse(str(x.tinyasr_session_finish(S))) });
+  x.tinyasr_session_free(S); S = 0;
+}
+
+onmessage = async ev => {
+  const m = ev.data;
+  try {
+    if (m.type === "init") {
+      vad = new Uint8Array(m.vad);
+      para = m.para ? new Uint8Array(m.para) : null;
+      x = await instantiate(m, "tinyasr");
+      postMessage({ type: "ready", threads: H + 1 });
+    } else if (m.type === "model") {
+      const t = performance.now();
+      load(m.file, m.buf);
+      postMessage({ type: "loaded", file: m.file, ms: performance.now() - t });
+    } else if (m.type === "start") {
+      stop();
+      M = models[m.file];
+      S = newSession(m.lang);
+    } else if (m.type === "replay") {
+      // auto-detect switched the language: the old session is dropped (no events), a new one hears the recording so far
+      if (S) { x.tinyasr_session_free(S); S = 0; }
+      M = models[m.file];
+      S = newSession(m.lang);
+      const ev = [];
+      for (const c of m.chunks) ev.push(...JSON.parse(str(withPcm(c, p => x.tinyasr_session_push(S, p, c.length)))));
+      postMessage({ type: "events", reset: true, ev });
+      if (m.finish) stop();
+    } else if (m.type === "audio") {
+      if (S) postMessage({ type: "events", ev: JSON.parse(str(withPcm(m.x, p => x.tinyasr_session_push(S, p, m.x.length)))) });
+    } else if (m.type === "stop") {
+      stop(); postMessage({ type: "stopped" });
+    } else if (m.type === "file") {
+      stop();
+      const t = performance.now();
+      const totalSec = m.x.length / 16000;
+      const f = create((l, err, n) => x.tinyasr_file_new(models[m.file], l, BEAM, err, n), m.lang);
+      const drain = () => {
+        for (let r; (r = x.tinyasr_file_next(f));) {
+          postMessage({ type: "events", ev: [{ type: "commit", words: JSON.parse(str(r)) }] });
+          postMessage({ type: "progress", done: totalSec > 0 ? Math.min(1, x.tinyasr_file_position(f) / totalSec) : 1, lang: str(x.tinyasr_file_lang(f)) });
+        }
+      };
+      for (let off = 0; off < m.x.length; off += 80000) {
+        const ch = m.x.subarray(off, Math.min(off + 80000, m.x.length));
+        withPcm(ch, p => x.tinyasr_file_push(f, p, ch.length));
+        drain();
+      }
+      x.tinyasr_file_finish(f);
+      drain();
+      const lang = str(x.tinyasr_file_lang(f));
+      x.tinyasr_file_free(f);
+      postMessage({ type: "filedone", rtf: (performance.now() - t) / 1000 / totalSec, lang });
+    }
+  } catch (err) { postMessage({ type: "error", text: String(err && err.stack || err) }); }
+};
+</script>
+
+<script id="helper-src" type="text/plain">
+// A helper thread of either engine: the same module on the shared memory, its own stack and thread-local
+// storage; runs its share of every parallel step (see parallel_for there)
+onmessage = ev => {
+  const w = ev.data;
+  const e = new WebAssembly.Instance(w.mod, { env: { memory: w.memory, now: () => performance.now() / 1000, parallel_for: () => { throw new Error("nested parallel step"); } } }).exports;
+  e.__stack_pointer.value = w.top; e.__wasm_init_tls(w.tls);
+  postMessage("up");
+  const ctl = w.ctl, runTask = e[w.name + "_web_task"]; let seen = 0;
+  for (;;) {
+    for (let k = 0; Atomics.load(ctl, 0) === seen; k++) if (k > w.spin) Atomics.wait(ctl, 0, seen);
+    seen = Atomics.load(ctl, 0);
+    const n = ctl[1], task = ctl[4], ctx = ctl[5];
+    for (;;) { const i = Atomics.add(ctl, 2, 1); if (i >= n) break; runTask(task, ctx, i); }
+    Atomics.add(ctl, 3, 1); Atomics.notify(ctl, 3);
+  }
+};
+</script>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById(id);
+const BASE = "models/";
+const MODEL = { file: "ar.tzf", parts: [BASE+"ar.tzf.gz.part00", BASE+"ar.tzf.gz.part01"], bytes: 31288207 };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const threads = (self.crossOriginIsolated && typeof SharedArrayBuffer === "function")
+  ? Math.min(4, navigator.hardwareConcurrency || 1) : 1;
+
+let worker = null, ready = false, modelLoaded = false, modelPromise = null, modelResolve = null;
+let recording = null, recAudio = [], paras = [[]], openW = [], tail = [];
+let editing = false, follow = true, edited = null, timerId = null, t0 = 0, lastKind = "mic";
+
+/* ---------------- واجهة ---------------- */
+function setState(t){ $("state").textContent = t; }
+function setBar(f, t){
+  const b = $("bar");
+  if (f == null) { b.hidden = true; return; }
+  b.hidden = false;
+  $("fill").style.width = Math.max(0, Math.min(1, f)) * 100 + "%";
+  $("barTxt").textContent = t || "";
+}
+let toastT = null;
+function toast(t){
+  const el = $("toast"); el.firstElementChild.textContent = t; el.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 1900);
+}
+function setBadge(ok, text){
+  const b = $("badge"); b.classList.toggle("ok", !!ok); $("badgeTxt").textContent = text;
+}
+let busyFlag = false;
+function setBusy(b){
+  if (b !== undefined) busyFlag = b;
+  const rec = !!recording;
+  $("mic").disabled = !rec && (busyFlag || !ready);
+  const has = !!plainText().length;
+  ["copy","save","edit"].forEach(id => $(id).disabled = !has);
+  $("clear").disabled = !has && !rec;
+  $("lang").disabled = busyFlag || rec;
+  $("file").disabled = busyFlag || !ready;
+  $("filebtn").setAttribute("aria-disabled", (busyFlag || !ready) ? "true" : "false");
+}
+
+/* ---------------- نص ---------------- */
+function wordHtml(w){
+  if (w.text === "\n" || w.text === "\n\n") return "<br>";
+  return (w.join ? "" : " ") + esc(w.text);
+}
+function paraHtml(p){ return p.map(wordHtml).join("").replace(/^ /, ""); }
+function render(){
+  if (editing) return;
+  const out = $("out");
+  if (edited != null) {
+    out.innerHTML = edited ? esc(edited) : '<span class="empty">هنا يظهر النص… اضغط زر التسجيل واتكلم.</span>';
+    return;
+  }
+  const frozen = paras.map(paraHtml).filter(Boolean).join("<br><br>");
+  const live = (openW.length ? '<span class="live">' + paraHtml(openW) + "</span>" : "")
+             + (tail.length ? '<span class="tail">' + tail.map(wordHtml).join("") + "</span>" : "");
+  if (!frozen && !live) {
+    out.innerHTML = '<span class="empty">هنا يظهر النص… اضغط زر التسجيل واتكلم.</span>';
+    return;
+  }
+  out.innerHTML = frozen + live;
+  if (follow) out.scrollTop = out.scrollHeight;
+}
+function plainText(){
+  if (edited != null) return edited.trim();
+  return paras.map(p => p.map(w => (w.text === "\n" || w.text === "\n\n") ? "\n" : (w.join ? w.text : " " + w.text)).join("").trim())
+    .filter(Boolean).join("\n\n");
+}
+function clearText(){
+  paras = [[]]; openW = []; tail = []; edited = null; recAudio = [];
+  render(); setBusy(false); setTimer(0);
+}
+
+/* ---------------- التوقيت ---------------- */
+function setTimer(ms){
+  const s = Math.floor(ms / 1000), m = Math.floor(s / 60);
+  $("timer").textContent = String(m).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+}
+function startTimer(){ t0 = Date.now(); setTimer(0); clearInterval(timerId); timerId = setInterval(() => setTimer(Date.now() - t0), 500); }
+function stopTimer(){ clearInterval(timerId); timerId = null; }
+
+/* ---------------- المحرك ---------------- */
+const get = f => fetch(f).then(r => { if (!r.ok) throw new Error(f + " — " + r.status); return r.arrayBuffer(); });
+const pickWasm = name => get(BASE + name + "-relaxed.wasm").catch(() => null)
+  .then(b => (b && WebAssembly.validate(b)) ? b : get(BASE + name + ".wasm"));
+function engineWorker(id){
+  const src = URL.createObjectURL(new Blob([$("threads-src").textContent, $(id).textContent], { type: "text/javascript" }));
+  const w = new Worker(src);
+  const release = () => URL.revokeObjectURL(src);
+  w.addEventListener("message", release, { once: true });
+  w.addEventListener("error", release, { once: true });
+  return w;
+}
+function gunzip(buf){
+  const b = new Uint8Array(buf, 0, Math.min(2, buf.byteLength));
+  if (b[0] !== 0x1f || b[1] !== 0x8b) return Promise.resolve(buf);
+  return new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+}
+async function boot(){
+  const [wasm, vad, para, mt] = await Promise.all([
+    pickWasm("tinyasr"),
+    get(BASE + "silero_vad.onnx.gz").then(gunzip),
+    get(BASE + "tinypar.tpar.gz").then(gunzip).catch(() => null),
+    threads > 1 ? pickWasm("tinyasr-mt").catch(() => null) : null
+  ]);
+  worker = engineWorker("worker-src");
+  worker.onmessage = onWorker;
+  worker.postMessage({ type: "init", wasm, vad, para, mt, threads, helper: $("helper-src").textContent },
+    [wasm, vad].concat(para ? [para] : []).concat(mt ? [mt] : []));
+}
+function ensureModel(){
+  if (modelLoaded) return Promise.resolve();
+  if (modelPromise) return modelPromise;
+  modelPromise = (async () => {
+    const parts = [];
+    let got = 0;
+    for (const p of MODEL.parts) {
+      const r = await fetch(p);
+      if (!r.ok) throw new Error(p + " — " + r.status);
+      const rd = r.body.getReader();
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        parts.push(value); got += value.length;
+        setBar(got / MODEL.bytes, "بيتحمّل الملف مرة واحدة… " + (got / 1e6).toFixed(1) + " / " + (MODEL.bytes / 1e6).toFixed(1) + " ميجا");
+      }
+    }
+    setBar(0.99, "بيتجهّز…");
+    const buf = await gunzip(await new Blob(parts).arrayBuffer());
+    worker.postMessage({ type: "model", file: MODEL.file, buf }, [buf]);
+    await new Promise(res => modelResolve = res);
+    setBar(null);
+    setBadge(true, "محفوظ — يشتغل بدون إنترنت");
+    try { localStorage.setItem("sawti.ready", "1"); } catch (e) {}
+  })().catch(err => { modelPromise = null; setBar(null); throw err; });
+  return modelPromise;
+}
+
+/* ---------------- رسائل المحرك ---------------- */
+function onWorker(ev){
+  const m = ev.data;
+  if (m.type === "ready") {
+    ready = true;
+    setState("جاهز — اضغط زر التسجيل واتكلم");
+    setBusy(false);
+  } else if (m.type === "loaded") {
+    modelLoaded = true;
+    if (modelResolve) { modelResolve(); modelResolve = null; }
+  } else if (m.type === "error") {
+    setBar(null); setState("حصل خطأ: " + m.text.split("\n")[0]);
+    if (recording) stopMic();
+    setBusy(false);
+  } else if (m.type === "events") {
+    for (const e of m.ev) {
+      if (e.type === "commit") { paras[paras.length - 1].push(...e.words); openW = []; tail = []; }
+      else if (e.type === "replace") { paras[paras.length - 1].splice(0, paras[paras.length - 1].length, ...e.words); openW = []; tail = []; }
+      else if (e.type === "partial") { openW = e.open; tail = e.tail; }
+    }
+    edited = null;
+    render(); setBusy();
+  } else if (m.type === "progress") {
+    setBar(m.done, "بيتحوّل… " + Math.round(m.done * 100) + "%");
+  } else if (m.type === "stopped") {
+    setBar(null);
+    setState("خلص التسجيل — تقدر تنسخ النص أو تحفظه");
+    setBusy(false);
+  } else if (m.type === "filedone") {
+    setBar(null);
+    setState("تم التحويل — أسرع من الزمن الحقيقي بـ " + (1 / m.rtf).toFixed(1) + "×");
+    setBusy(false);
+  }
+}
+
+/* ---------------- المايك ---------------- */
+async function openMic(onChunk){
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const ctx = new AudioContext();
+  const proc = 'class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.t=0;this.p=0;this.q=0;this.o=[]}'
+    + 'process(i){const c=i[0][0];if(!c)return true;const r=this.r,n=c.length,x=new Float32Array(n);'
+    + 'for(let j=0;j<n;j++){const a=j>0?c[j-1]:this.p,b=c[j],d=j+1<n?c[j+1]:c[j];x[j]=r>=2?(a+b+d)/3:b}'
+    + 'let t=this.t;while(t<n-1){const k=Math.floor(t),f=t-k,a=k<0?this.q:x[k];this.o.push(a+(x[k+1]-a)*f);t+=r}'
+    + 'this.t=t-n;this.p=c[n-1];this.q=x[n-1];'
+    + 'if(this.o.length>=640){const o=Float32Array.from(this.o);this.o=[];this.port.postMessage(o,[o.buffer])}return true}}'
+    + 'registerProcessor("p",P)';
+  await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([proc], { type: "text/javascript" })));
+  const src = ctx.createMediaStreamSource(stream), node = new AudioWorkletNode(ctx, "p");
+  node.port.onmessage = ev => onChunk(ev.data);
+  src.connect(node);
+  if (ctx.state === "suspended") await ctx.resume();
+  return { stream, ctx };
+}
+function closeMic(m){ try { m.stream.getTracks().forEach(t => t.stop()); m.ctx.close(); } catch (e) {} }
+
+$("mic").onclick = async () => {
+  if (recording) { stopMic(); return; }
+  lastKind = "mic";
+  setBusy(true);
+  try {
+    if (!ready) throw new Error("المحرك لسه بيتجهّز، استنى ثانية");
+    if (!modelLoaded) { setState("بيتحمّل الملف أول مرة…"); await ensureModel(); }
+    recAudio = [];
+    if (paras[paras.length - 1].length) paras.push([]);
+    worker.postMessage({ type: "start", file: MODEL.file, lang: $("lang").value });
+    let peak = 0, heard = 0;
+    const onChunk = x => {
+      for (const v of x) peak = Math.max(peak, Math.abs(v));
+      heard += x.length;
+      if (heard >= 3 * 16000 && peak < 0.001 && recording) setState("مفيش صوت واصل من المايك — اتأكد إنه مش مكتوم");
+      recAudio.push(x.slice());
+      worker.postMessage({ type: "audio", x }, [x.buffer]);
+    };
+    const m = await openMic(onChunk);
+    recording = m;
+    $("mic").classList.add("on");
+    $("mic").setAttribute("aria-label", "إيقاف التسجيل");
+    $("mic").disabled = false;
+    startTimer();
+    setState("بيسمع… اتكلم عادي");
+    setBusy(false);
+  } catch (err) {
+    setState(err && err.name === "NotAllowedError" ? "المتصفح رفض إذن المايك — اسمح بالوصول للمايك وجرب تاني"
+      : "تعذر تشغيل المايك: " + (err && err.message ? err.message : err));
+    setBusy(false);
+  }
+};
+function stopMic(){
+  const m = recording; recording = null;
+  if (m) closeMic(m);
+  stopTimer();
+  $("mic").classList.remove("on");
+  $("mic").setAttribute("aria-label", "ابدأ التسجيل");
+  worker.postMessage({ type: "stop" });
+  setBar(null);
+  setState("بيجمّع النص…");
+  setBusy(false);
+}
+
+/* ---------------- ملف صوتي ---------------- */
+async function transcribeFile(f){
+  if (!ready) return;
+  if (recording) stopMic();
+  lastKind = "file";
+  clearText();
+  setBusy(true);
+  try {
+    if (!modelLoaded) { setState("بيتحمّل الملف أول مرة…"); await ensureModel(); }
+    setState("بيقرأ الملف…");
+    const tmp = new AudioContext(), dec = await tmp.decodeAudioData(await f.arrayBuffer());
+    tmp.close();
+    const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(dec.duration * 16000)), 16000);
+    const s = off.createBufferSource(); s.buffer = dec; s.connect(off.destination); s.start();
+    const x = (await off.startRendering()).getChannelData(0).slice();
+    setBar(0, "بيتحوّل… 0%");
+    setState("بيحوّل «" + f.name + "»…");
+    worker.postMessage({ type: "file", file: MODEL.file, x, lang: $("lang").value }, [x.buffer]);
+  } catch (err) {
+    setBar(null); setState("تعذر قراءة الملف — جرّب صيغة تانية (mp3 / wav / m4a)");
+    setBusy(false);
+  }
+}
+$("file").onchange = () => { const f = $("file").files[0]; if (f) transcribeFile(f); $("file").value = ""; };
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => {
+  e.preventDefault();
+  const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+  if (f) transcribeFile(f);
+});
+
+/* ---------------- أدوات النص ---------------- */
+$("out").addEventListener("scroll", () => {
+  const o = $("out"); follow = o.scrollTop + o.clientHeight >= o.scrollHeight - 40;
+});
+$("copy").onclick = async () => {
+  const t = plainText();
+  if (!t) return toast("مفيش نص لسه");
+  try { await navigator.clipboard.writeText(t); toast("اتنسخ"); }
+  catch (e) {
+    const ta = document.createElement("textarea");
+    ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); toast("اتنسخ"); } catch (e2) { toast("مقدرتش أنسخ — حدد النص يدويًا"); }
+    ta.remove();
+  }
+};
+$("save").onclick = () => {
+  const t = plainText();
+  if (!t) return toast("مفيش نص لسه");
+  const d = new Date(), pad = n => String(n).padStart(2, "0");
+  const name = "نص-" + d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes()) + ".txt";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + t], { type: "text/plain;charset=utf-8" }));
+  a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast("اتحفظ");
+};
+$("edit").onclick = () => {
+  const out = $("out");
+  if (!editing) {
+    editing = true;
+    out.textContent = plainText();
+    out.setAttribute("contenteditable", "true");
+    out.focus();
+    $("edit").textContent = "تم";
+    setState("عدّل النص وبعدين اضغط «تم»");
+  } else {
+    editing = false;
+    out.removeAttribute("contenteditable");
+    $("edit").textContent = "تعديل النص";
+    const t = out.innerText.replace(/\u00a0/g, " ").trim();
+    edited = t;
+    paras = t ? [t.split(/\s+/).map(w => ({ text: w, join: false }))] : [[]];
+    openW = []; tail = [];
+    render(); setBusy(false);
+    setState("جاهز — اضغط زر التسجيل واتكلم");
+  }
+};
+$("clear").onclick = () => {
+  if (editing) { editing = false; $("out").removeAttribute("contenteditable"); $("edit").textContent = "تعديل النص"; }
+  clearText(); setState("جاهز — اضغط زر التسجيل واتكلم");
+};
+
+/* ---------------- الإقلاع ---------------- */
+(function start(){
+  try { if (localStorage.getItem("sawti.ready") === "1") setBadge(false, "محفوظ من قبل"); } catch (e) {}
+  const prep = (async () => {
+    if (window.isSecureContext && "serviceWorker" in navigator && !self.crossOriginIsolated) {
+      try {
+        await navigator.serviceWorker.register("sw.js");
+        await navigator.serviceWorker.ready;
+        let tried = false;
+        try { tried = sessionStorage.getItem("sawti.coi") === "1"; sessionStorage.setItem("sawti.coi", "1"); } catch (e) {}
+        if (!tried) { location.reload(); return false; }
+      } catch (e) {}
+    }
+    return true;
+  })();
+  prep.then(go => { if (go !== false) boot().catch(err => setState("تعذر تشغيل المحرك: " + (err && err.message ? err.message : err))); });
+})();
+})();
+</script>
+</body>
+</html>
