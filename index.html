@@ -61,6 +61,7 @@ header{text-align:center;margin-bottom:24px}
 .pick select{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:11px;
   padding:9px 12px;font:inherit;font-size:14px;outline:none;min-width:150px}
 .pick select:focus{border-color:var(--gold)}
+.bar[hidden]{display:none}
 .bar{margin:18px 0 0;display:flex;align-items:center;gap:12px;font-size:13px;color:var(--muted)}
 .bar .track{flex:1;height:6px;border-radius:99px;background:rgba(255,255,255,.07);overflow:hidden}
 .bar .fill{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#a97f36,#f2dcaa);transition:width .2s ease}
@@ -602,6 +603,7 @@ async function transcribeFile(f){
     setState("بيقرأ الملف…");
     const tmp = new AudioContext(), dec = await tmp.decodeAudioData(await f.arrayBuffer());
     tmp.close();
+    setTimer(dec.duration * 1000);
     const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(dec.duration * 16000)), 16000);
     const s = off.createBufferSource(); s.buffer = dec; s.connect(off.destination); s.start();
     const x = (await off.startRendering()).getChannelData(0).slice();
