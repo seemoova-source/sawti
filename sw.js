@@ -1,5 +1,5 @@
 /* صوتي — خدمة الحفظ بدون إنترنت + تشغيل المحرك على أكثر من مسار */
-const V = "sawti-v1";
+const V = "sawti-v2";
 const SHELL = [
   "index.html",
   "fonts/cairo-arabic.woff2",
@@ -47,7 +47,7 @@ self.addEventListener("fetch", e => {
 
     if (isDoc) {
       try {
-        const r = await fetch(req);
+        const r = await fetch(req.url, { cache: "reload" });
         if (r && r.ok) await c.put("index.html", r.clone());
         return isolate(r);
       } catch (err) {
